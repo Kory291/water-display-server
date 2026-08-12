@@ -3,6 +3,8 @@
 Server zur Verwaltung von Wassersensoren. Die Sensor-Firmware liegt in einem separaten Repository
 und kommuniziert über die REST-API mit diesem Server.
 
+**Actung:** Der Großteil hier ist mithilfe von KI erstellt worden.
+
 ## Struktur
 
 ```
