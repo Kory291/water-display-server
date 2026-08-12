@@ -40,16 +40,20 @@ def _unb64(value: str) -> bytes:
 
 
 def hash_password(password: str) -> str:
-    """Erzeugt einen scrypt-Hash im Format `scrypt$n$r$p$salt$hash`."""
+    """Erzeugt einen scrypt-Hash im Format `scrypt:n:r:p:salt:hash`.
+
+    Trennzeichen ist `:` und nicht `$`, damit der Wert in `.env`-Dateien, Compose und
+    Shell-Aufrufen nicht als Variable interpretiert wird.
+    """
     salt = secrets.token_bytes(16)
     digest = scrypt(password.encode(), salt=salt, n=_N, r=_R, p=_P, dklen=_DKLEN)
-    return "$".join([_SCHEME, str(_N), str(_R), str(_P), _b64(salt), _b64(digest)])
+    return ":".join([_SCHEME, str(_N), str(_R), str(_P), _b64(salt), _b64(digest)])
 
 
 def verify_password(password: str, encoded: str) -> bool:
     """Prüft ein Passwort gegen einen gespeicherten Hash."""
     try:
-        scheme, n, r, p, salt, expected = encoded.split("$")
+        scheme, n, r, p, salt, expected = encoded.split(":")
         if scheme != _SCHEME:
             return False
         expected_raw = _unb64(expected)

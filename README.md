@@ -44,12 +44,20 @@ erhalten `401` mit `HX-Redirect`, API-Aufrufe `401` als JSON.
 
 ```bash
 uv run water-display-hash-password
-# WDS_AUTH_PASSWORD_HASH=scrypt$16384$8$1$...
+# WDS_AUTH_PASSWORD_HASH=scrypt:16384:8:1:jV79xerjvmvkWAZj3K-PRQ:X_6krToBXF-...
 ```
 
-Den ausgegebenen Wert zusammen mit einem festen `WDS_SESSION_SECRET`
-(z. B. `python -c "import secrets; print(secrets.token_urlsafe(32))"`) in die `.env`-Datei oder
-als Umgebungsvariable setzen. Ohne `WDS_AUTH_PASSWORD_HASH` startet die Anwendung nicht; ohne
+Den ausgegebenen Wert zusammen mit einem festen `WDS_SESSION_SECRET` in eine `.env`-Datei im
+Projektverzeichnis schreiben:
+
+```bash
+uv run water-display-hash-password >> .env
+python3 -c "import secrets; print('WDS_SESSION_SECRET=' + secrets.token_urlsafe(32))" >> .env
+```
+
+`.env` wird von `git` und vom Docker-Build ignoriert und von Compose automatisch gelesen, die
+Werte landen dadurch in [compose.yaml](compose.yaml). Für `docker run` stattdessen
+`--env-file .env` verwenden. Ohne `WDS_AUTH_PASSWORD_HASH` startet die Anwendung nicht; ohne
 `WDS_SESSION_SECRET` wird ein flüchtiges Secret erzeugt und alle Sitzungen enden beim Neustart.
 Das Passwort wird als scrypt-Hash gespeichert, nie im Klartext.
 
