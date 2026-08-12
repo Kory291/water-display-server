@@ -11,8 +11,16 @@
   </head>
   <body>
     <header>
-      <h1>Water Display Server</h1>
-      <p class="subtitle">Verwaltung registrierter Wassersensoren</p>
+      <div class="header-text">
+        <h1>Water Display Server</h1>
+        <p class="subtitle">Verwaltung registrierter Wassersensoren</p>
+      </div>
+      {% if request.session.get("user") %}
+      <form class="session" method="post" action="/logout">
+        <span class="session-user">{{ request.session.get("user") }}</span>
+        <button class="link-button" type="submit">Abmelden</button>
+      </form>
+      {% endif %}
     </header>
     <main>{% block content %}{% endblock %}</main>
   </body>

@@ -12,6 +12,7 @@ from app.backend.schemas import (
     WaterSensorCreate,
     WaterSensorRead,
 )
+from app.backend.security import require_login
 from app.backend.service import (
     DuplicateSensorError,
     SensorNotFoundError,
@@ -25,6 +26,8 @@ from app.backend.service import (
 router = APIRouter(prefix="/api/sensors", tags=["sensors"])
 
 SessionDep = Annotated[Session, Depends(get_session)]
+LoginRequired = Depends(require_login)
+"""Schützt die Verwaltungs-Endpunkte; die Sensor-Endpunkte bleiben offen."""
 
 
 def _pump_state(sensor: WaterSensor) -> PumpStateRead:
@@ -37,7 +40,12 @@ def _pump_state(sensor: WaterSensor) -> PumpStateRead:
     )
 
 
-@router.get("", response_model=list[WaterSensorRead], summary="Alle registrierten Sensoren")
+@router.get(
+    "",
+    response_model=list[WaterSensorRead],
+    summary="Alle registrierten Sensoren",
+    dependencies=[LoginRequired],
+)
 def get_sensors(session: SessionDep) -> list[WaterSensorRead]:
     return [WaterSensorRead.model_validate(sensor) for sensor in list_sensors(session)]
 
@@ -47,6 +55,7 @@ def get_sensors(session: SessionDep) -> list[WaterSensorRead]:
     response_model=WaterSensorRead,
     status_code=status.HTTP_201_CREATED,
     summary="Neuen Sensor registrieren",
+    dependencies=[LoginRequired],
 )
 def post_sensor(payload: WaterSensorCreate, session: SessionDep) -> WaterSensorRead:
     try:
@@ -77,6 +86,7 @@ def get_pump_state(device_id: str, session: SessionDep) -> PumpStateRead:
     "/{device_id}/pump",
     response_model=PumpStateRead,
     summary="Pumpen-Anforderung setzen oder zurücknehmen",
+    dependencies=[LoginRequired],
 )
 def put_pump_state(device_id: str, payload: PumpStateUpdate, session: SessionDep) -> PumpStateRead:
     try:

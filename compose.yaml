@@ -10,6 +10,12 @@ services:
       # Datenbank liegt im Volume, damit registrierte Sensoren Neustarts überleben.
       WDS_DATABASE_URL: sqlite:////data/water_display.db
       WDS_PUMP_REQUEST_TTL_MINUTES: "30"
+      # Zugangsdaten aus der .env-Datei bzw. der Umgebung, siehe README.
+      WDS_AUTH_USERNAME: ${WDS_AUTH_USERNAME:-admin}
+      WDS_AUTH_PASSWORD_HASH: ${WDS_AUTH_PASSWORD_HASH:?bitte mit water-display-hash-password erzeugen}
+      WDS_SESSION_SECRET: ${WDS_SESSION_SECRET:?bitte einen zufaelligen Wert setzen}
+      # Auf true setzen, sobald der Zugriff nur ueber HTTPS erfolgt.
+      WDS_SESSION_HTTPS_ONLY: "false"
     restart: unless-stopped
 
 volumes:

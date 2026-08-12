@@ -29,11 +29,40 @@ Stack: **FastAPI** + **SQLModel** (SQLite) im Backend, **Jinja2 + HTMX** im Fron
 
 ```bash
 uv sync
+uv run water-display-hash-password   # Passwort-Hash erzeugen, Ausgabe in .env eintragen
 uv run uvicorn app.main:app --reload
 ```
 
 - Oberfläche: http://localhost:8000/
 - API-Dokumentation: http://localhost:8000/docs
+
+## Authentifizierung
+
+Die Oberfläche ist durch einen Login geschützt (Sitzungs-Cookie, signiert, `HttpOnly`,
+`SameSite=Lax`). Ohne gültige Sitzung leitet jeder HTML-Aufruf auf `/login` um, HTMX-Anfragen
+erhalten `401` mit `HX-Redirect`, API-Aufrufe `401` als JSON.
+
+```bash
+uv run water-display-hash-password
+# WDS_AUTH_PASSWORD_HASH=scrypt$16384$8$1$...
+```
+
+Den ausgegebenen Wert zusammen mit einem festen `WDS_SESSION_SECRET`
+(z. B. `python -c "import secrets; print(secrets.token_urlsafe(32))"`) in die `.env`-Datei oder
+als Umgebungsvariable setzen. Ohne `WDS_AUTH_PASSWORD_HASH` startet die Anwendung nicht; ohne
+`WDS_SESSION_SECRET` wird ein flüchtiges Secret erzeugt und alle Sitzungen enden beim Neustart.
+Das Passwort wird als scrypt-Hash gespeichert, nie im Klartext.
+
+**Nicht geschützt sind die beiden Endpunkte, die die Sensor-Firmware aufruft**
+(`GET /api/sensors/{device_id}/pump` und `POST /api/sensors/{device_id}/pump/report`) – Geräte
+können sich nicht interaktiv anmelden. Sie geben nur den Pumpenzustand eines bekannten
+`device_id` preis. Wer auch das absichern will, ergänzt einen Geräte-Token per `X-API-Key`-Header.
+
+Weitere Empfehlungen für den öffentlichen Betrieb:
+
+- Die Anwendung nur über HTTPS erreichbar machen (Reverse Proxy, z. B. Caddy oder nginx) und
+  `WDS_SESSION_HTTPS_ONLY=true` setzen, damit das Cookie nur über TLS gesendet wird.
+- Login-Versuche im Reverse Proxy begrenzen (Rate Limiting)
 
 ## Docker
 
@@ -50,19 +79,19 @@ docker run -d -p 8000:8000 -v water-data:/data water-display-server
 
 - Das Image läuft als unprivilegierter Benutzer `app` (UID 1000).
 - Die SQLite-Datei liegt im Volume unter `/data`, überlebt also Neustarts und Updates.
-- Abhängigkeiten werden aus `uv.lock` installiert (Export nach `requirements.txt` inklusive
-  Hash-Prüfung), das Ergebnis ist damit reproduzierbar.
+- Abhängigkeiten werden mit `uv sync` aus `uv.lock` installiert, der Build ist damit reproduzierbar.
 - Konfiguration wie unten beschrieben per `-e WDS_...` bzw. `environment:` in der Compose-Datei.
+  `WDS_AUTH_PASSWORD_HASH` und `WDS_SESSION_SECRET` müssen dabei gesetzt sein.
 
 ## REST-Endpunkte (für die Sensoren)
 
-| Methode | Pfad                                   | Beschreibung                                |
-| ------- | -------------------------------------- | ------------------------------------------- |
-| `POST`  | `/api/sensors`                         | Neuen Sensor registrieren                   |
-| `GET`   | `/api/sensors`                         | Alle registrierten Sensoren                 |
-| `GET`   | `/api/sensors/{device_id}/pump`        | Soll dieser Sensor seine Pumpe aktivieren?  |
-| `PUT`   | `/api/sensors/{device_id}/pump`        | Anforderung setzen oder zurücknehmen        |
-| `POST`  | `/api/sensors/{device_id}/pump/report` | Rückmeldung des Sensors zum Pumpvorgang     |
+| Methode | Pfad                                   | Beschreibung                                | Login |
+| ------- | -------------------------------------- | ------------------------------------------- | ----- |
+| `POST`  | `/api/sensors`                         | Neuen Sensor registrieren                   | ja    |
+| `GET`   | `/api/sensors`                         | Alle registrierten Sensoren                 | ja    |
+| `GET`   | `/api/sensors/{device_id}/pump`        | Soll dieser Sensor seine Pumpe aktivieren?  | nein  |
+| `PUT`   | `/api/sensors/{device_id}/pump`        | Anforderung setzen oder zurücknehmen        | ja    |
+| `POST`  | `/api/sensors/{device_id}/pump/report` | Rückmeldung des Sensors zum Pumpvorgang     | nein  |
 
 Registrierung:
 
@@ -158,6 +187,11 @@ Schlafzyklus nicht.
 | `WDS_HOST`                      | `0.0.0.0`                      |
 | `WDS_PORT`                      | `8000`                         |
 | `WDS_PUMP_REQUEST_TTL_MINUTES`  | `30`                           |
+| `WDS_AUTH_USERNAME`             | `admin`                        |
+| `WDS_AUTH_PASSWORD_HASH`        | – (erforderlich)               |
+| `WDS_SESSION_SECRET`            | – (sonst flüchtig)             |
+| `WDS_SESSION_MAX_AGE_MINUTES`   | `720`                          |
+| `WDS_SESSION_HTTPS_ONLY`        | `false`                        |
 
 Im Container ist `WDS_DATABASE_URL` auf `sqlite:////data/water_display.db` gesetzt
 (vier Schrägstriche = absoluter Pfad).

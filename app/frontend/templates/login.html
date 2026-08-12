@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Anmelden – Water Display Server{% endblock %}
+
+{% block content %}
+<section class="card card-login">
+  <h2>Anmelden</h2>
+  {% if error %}
+  <p class="error" role="alert">{{ error }}</p>
+  {% endif %}
+  <form method="post" action="/login" class="login-form">
+    <label for="username">Benutzername</label>
+    <input
+      id="username"
+      name="username"
+      type="text"
+      required
+      autocomplete="username"
+      autocapitalize="none"
+      autocorrect="off"
+      spellcheck="false"
+      enterkeyhint="next"
+      autofocus
+    />
+
+    <label for="password">Passwort</label>
+    <input
+      id="password"
+      name="password"
+      type="password"
+      required
+      autocomplete="current-password"
+      enterkeyhint="done"
+    />
+
+    <button type="submit">Anmelden</button>
+  </form>
+</section>
+{% endblock %}
