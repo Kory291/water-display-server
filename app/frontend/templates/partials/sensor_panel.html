@@ -1,0 +1,79 @@
+<section
+  class="card"
+  id="sensor-panel"
+  hx-get="/sensors"
+  hx-trigger="every 5s [document.visibilityState === 'visible']"
+  hx-swap="outerHTML"
+>
+  <h2>Registrierte Sensoren <span class="badge">{{ sensors | length }}</span></h2>
+
+  {% if error %}
+  <p class="error" role="alert">{{ error }}</p>
+  {% endif %}
+
+  {% if sensors %}
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Geräte-ID</th>
+        <th>Name</th>
+        <th>Standort</th>
+        <th>Zuletzt gesehen</th>
+        <th>Pumpe</th>
+        <th><span class="visually-hidden">Aktion</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for sensor in sensors %}
+      <tr>
+        <td data-label="Geräte-ID">
+          <code>{{ sensor.device_id }}</code>
+          <span class="hint">registriert {{ sensor.registered_at | relative }}</span>
+        </td>
+        <td data-label="Name">{{ sensor.name }}</td>
+        <td data-label="Standort">{{ sensor.location or "–" }}</td>
+        <td data-label="Zuletzt gesehen">{{ sensor.last_seen_at | relative }}</td>
+        <td data-label="Pumpe">
+          <span class="status status-{{ sensor.pump_status.value }}">
+            {{ pump_labels[sensor.pump_status] }}
+          </span>
+          {% set hint = pump_hints[sensor.pump_status] %}
+          {% if hint %}
+          <span class="hint">
+            {{ hint }}
+            {%- if sensor.pump_status.value == "requested" %}
+            · seit {{ sensor.pump_requested_at | relative }}, verfällt {{ sensor.pump_expires_at | countdown }}
+            {%- elif sensor.pump_status.value == "acknowledged" %}
+            · {{ sensor.pump_acknowledged_at | relative }}, verfällt {{ sensor.pump_expires_at | countdown }}
+            {%- elif sensor.pump_status.value == "expired" %}
+            · verfallen {{ sensor.pump_expires_at | relative }}
+            {%- elif sensor.pump_reported_at %}
+            · {{ sensor.pump_reported_at | relative }}
+            {%- endif %}
+          </span>
+          {% endif %}
+        </td>
+        <td class="cell-action">
+          <button
+            type="button"
+            class="pump-toggle {{ 'on' if sensor.pump_active else 'off' }}"
+            hx-post="/sensors/{{ sensor.device_id | urlencode }}/pump"
+            hx-trigger="click"
+            hx-target="#sensor-panel"
+            hx-swap="outerHTML"
+            aria-pressed="{{ 'true' if sensor.pump_active else 'false' }}"
+          >
+            {{ "Zurücknehmen" if sensor.pump_active else "Pumpen" }}
+            <span class="visually-hidden">für {{ sensor.name }}</span>
+          </button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="empty">Noch keine Sensoren registriert.</p>
+  {% endif %}
+</section>

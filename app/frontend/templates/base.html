@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0f172a" />
+    <title>{% block title %}Water Display Server{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}" />
+    <script src="{{ url_for('static', path='vendor/htmx.min.js') }}" defer></script>
+  </head>
+  <body>
+    <header>
+      <h1>Water Display Server</h1>
+      <p class="subtitle">Verwaltung registrierter Wassersensoren</p>
+    </header>
+    <main>{% block content %}{% endblock %}</main>
+  </body>
+</html>

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="card">
+  <h2>Neuen Sensor registrieren</h2>
+  <form
+    id="sensor-form"
+    hx-post="/sensors"
+    hx-target="#sensor-panel"
+    hx-swap="outerHTML"
+    hx-on::after-request="if (event.detail.successful) this.reset()"
+  >
+    <label for="device_id">Geräte-ID</label>
+    <input
+      id="device_id"
+      name="device_id"
+      type="text"
+      required
+      maxlength="64"
+      placeholder="z. B. sensor-keller-01"
+      autocapitalize="none"
+      autocorrect="off"
+      spellcheck="false"
+      enterkeyhint="next"
+    />
+
+    <label for="name">Name</label>
+    <input id="name" name="name" type="text" required maxlength="120" placeholder="z. B. Keller Nord" enterkeyhint="next" />
+
+    <label for="location">Standort (optional)</label>
+    <input id="location" name="location" type="text" maxlength="120" placeholder="z. B. Heizungsraum" enterkeyhint="done" />
+
+    <button type="submit">Sensor hinzufügen</button>
+  </form>
+</section>
+
+{% include "partials/sensor_panel.html" %}
+{% endblock %}

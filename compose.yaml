@@ -1,0 +1,16 @@
+services:
+  water-display-server:
+    build: .
+    image: water-display-server:latest
+    ports:
+      - "8000:8000"
+    volumes:
+      - water-data:/data
+    environment:
+      # Datenbank liegt im Volume, damit registrierte Sensoren Neustarts überleben.
+      WDS_DATABASE_URL: sqlite:////data/water_display.db
+      WDS_PUMP_REQUEST_TTL_MINUTES: "30"
+    restart: unless-stopped
+
+volumes:
+  water-data:
