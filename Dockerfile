@@ -6,7 +6,7 @@ RUN pip install --no-cache-dir uv \
 
 ENV WDS_DATABASE_URL="sqlite:////data/water_display.db"
 
-RUN useradd --create-home --uid 1000 app \
+RUN useradd --create-home app \
     && mkdir -p /data \
     && chown app:app /data
 
